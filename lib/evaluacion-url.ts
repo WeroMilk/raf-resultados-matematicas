@@ -20,18 +20,31 @@ export function appendEvalParam(href: string, evalMode: ModoVista): string {
   return appendQueryParams(href, { eval: evalMode });
 }
 
+function appendListParam(href: string, key: string, values: string[]): string {
+  const [path, existingQuery] = href.split("?");
+  const search = new URLSearchParams(existingQuery ?? "");
+  search.delete(key);
+  for (const value of values) search.append(key, value);
+  const qs = search.toString();
+  return qs ? `${path}?${qs}` : path;
+}
+
 export function appendNavParams(
   href: string,
-  opts: { evalMode?: ModoVista; zona?: number | null; sub?: string | null; cct?: string | null; from?: string | null }
+  opts: { evalMode?: ModoVista; zona?: number | number[] | null; sub?: string | null; cct?: string | string[] | null; from?: string | null }
 ): string {
   let out = href;
   if (opts.sub) {
     out = appendQueryParams(out, { sub: opts.sub });
   }
-  if (opts.zona != null) {
+  if (Array.isArray(opts.zona)) {
+    out = appendListParam(out, "zona", opts.zona.map(String));
+  } else if (opts.zona != null) {
     out = appendQueryParams(out, { zona: opts.zona });
   }
-  if (opts.cct) {
+  if (Array.isArray(opts.cct)) {
+    out = appendListParam(out, "cct", opts.cct);
+  } else if (opts.cct) {
     out = appendQueryParams(out, { cct: opts.cct });
   }
   if (opts.evalMode && opts.evalMode !== "despegue-2025") {

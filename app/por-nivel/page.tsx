@@ -5,7 +5,7 @@ import PorNivelContent from "./PorNivelContent";
 import SelectorEvaluacion from "@/app/components/SelectorEvaluacion";
 import { getEscuelasSync, getAlumnosPorNivelSync, getAlumnosPorNivelComparativaSync } from "@/lib/data-server";
 import { getSession } from "@/lib/auth";
-import { filtrarEscuelasPorSubsistema, getZonaFromCct, parseSubsistema } from "@/lib/zonas";
+import { filtrarEscuelasPorSubsistema, filtrarEscuelasPorZona, parseSubsistema, parseZonasParam } from "@/lib/zonas";
 import type { NivelRAF } from "@/types/raf";
 import { NIVELES_CON_EXAMEN } from "@/types/raf";
 import { EVALUACION_ATERRIZAJE_2026, EVALUACION_DESPEGUE_2025, parseModoVista } from "@/lib/evaluaciones";
@@ -20,7 +20,7 @@ const PARAM_TO_NIVEL: Record<string, NivelRAF> = {
 export default async function PorNivelPage({
   searchParams,
 }: {
-  searchParams: Promise<{ nivel?: string; grupo?: string; zona?: string; eval?: string; from?: string; sub?: string; cct?: string }>;
+  searchParams: Promise<{ nivel?: string; grupo?: string; zona?: string | string[]; eval?: string; from?: string; sub?: string; cct?: string | string[] }>;
 }) {
   const params = await searchParams;
   const evalMode = parseModoVista(params.eval ?? null);
@@ -28,7 +28,6 @@ export default async function PorNivelPage({
   const nivelParam = params.nivel ?? "";
   const nivelFiltro: NivelRAF | null = PARAM_TO_NIVEL[nivelParam] ?? null;
   const grupoParam = params.grupo ?? "";
-  const zonaParam = params.zona;
   const returnTo = params.from ? decodeURIComponent(params.from) : null;
 
   const cookieStore = await cookies();
@@ -36,22 +35,15 @@ export default async function PorNivelPage({
   const isSuper = session?.tipo === "super";
   const zonaForced = session?.tipo === "zona" ? session.zona : undefined;
   const sub = parseSubsistema(params.sub);
-  const zonaParsed = zonaParam != null && zonaParam !== "" ? parseInt(zonaParam, 10) : null;
-  const zonaNum = zonaForced ?? (isSuper && zonaParsed != null && !isNaN(zonaParsed) ? zonaParsed : null);
+  const zonas = zonaForced != null ? [zonaForced] : isSuper ? parseZonasParam(params.zona) : [];
+  const cctsFiltro = (Array.isArray(params.cct) ? params.cct : params.cct ? [params.cct] : []).map((c) => c.toUpperCase());
 
   let escuelas = filtrarEscuelasPorSubsistema(getEscuelasSync(evalId), sub);
   const buildAlumnosPorNivel = () => {
     if (evalMode === "comparar") {
       const cctsZona =
-        zonaNum != null
-          ? new Set(
-              filtrarEscuelasPorSubsistema(getEscuelasSync(EVALUACION_DESPEGUE_2025), sub)
-                .filter((e) => {
-                  const z = getZonaFromCct(e.cct);
-                  return zonaNum === 0 ? z == null || z === 0 : z === zonaNum;
-                })
-                .map((e) => e.cct)
-            )
+        zonas.length
+          ? new Set(filtrarEscuelasPorZona(filtrarEscuelasPorSubsistema(getEscuelasSync(EVALUACION_DESPEGUE_2025), sub), zonas).map((e) => e.cct))
           : undefined;
       return {
         "REQUIERE APOYO": getAlumnosPorNivelComparativaSync("REQUIERE APOYO", cctsZona),
@@ -80,11 +72,8 @@ export default async function PorNivelPage({
     };
   }
 
-  if (zonaNum != null) {
-    escuelas = escuelas.filter((e) => {
-      const z = getZonaFromCct(e.cct);
-      return zonaNum === 0 ? z == null || z === 0 : z === zonaNum;
-    });
+  if (zonas.length) {
+    escuelas = filtrarEscuelasPorZona(escuelas, zonas);
     const cctsZona = new Set(escuelas.map((e) => e.cct));
     if (evalMode !== "comparar") {
       for (const nivel of NIVELES_CON_EXAMEN) {
@@ -97,11 +86,10 @@ export default async function PorNivelPage({
     }
   }
 
-  const cctFiltro = (params.cct ?? "").toUpperCase();
-  if (cctFiltro) {
-    escuelas = escuelas.filter((e) => e.cct.toUpperCase() === cctFiltro);
+  if (cctsFiltro.length) {
+    escuelas = escuelas.filter((e) => cctsFiltro.includes(e.cct.toUpperCase()));
   }
-  if (sub || cctFiltro) {
+  if (sub || cctsFiltro.length) {
     const ccts = new Set(escuelas.map((e) => e.cct));
     for (const nivel of NIVELES_CON_EXAMEN) {
       alumnosPorNivel[nivel] = alumnosPorNivel[nivel].filter((r) => ccts.has(r.cct));
@@ -121,8 +109,8 @@ export default async function PorNivelPage({
 
   const qsParts = [
     sub ? `sub=${sub}` : "",
-    zonaNum != null ? `zona=${zonaNum}` : "",
-    cctFiltro ? `cct=${cctFiltro}` : "",
+    ...zonas.map((z) => `zona=${z}`),
+    ...cctsFiltro.map((c) => `cct=${c}`),
     evalMode !== "despegue-2025" ? `eval=${evalMode}` : "",
   ].filter(Boolean);
   const qs = qsParts.length ? `?${qsParts.join("&")}` : "";

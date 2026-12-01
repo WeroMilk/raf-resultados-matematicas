@@ -83,14 +83,16 @@ export default function PorNivelContent({
   const esComparativa = evalModeFromUrl === "comparar";
   const evalIdLista =
     evalModeLista === "aterrizaje-2026" ? EVALUACION_ATERRIZAJE_2026 : EVALUACION_DESPEGUE_2025;
-  const zonaParam = searchParams.get("zona");
-  const zonaNum = zonaParam ? parseInt(zonaParam, 10) : null;
+  const zonas = searchParams.getAll("zona").map((z) => parseInt(z, 10)).filter((n) => !isNaN(n));
+  const ccts = searchParams.getAll("cct");
   const returnTo = searchParams.get("from");
 
   const irANivel = (nivel: NivelesConExamen) => {
     const href = appendNavParams(`/por-nivel?nivel=${NIVEL_TO_PARAM[nivel]}`, {
       evalMode: evalModeFromUrl,
-      zona: Number.isFinite(zonaNum) ? zonaNum : null,
+      zona: zonas,
+      sub: searchParams.get("sub"),
+      cct: ccts,
       from: returnTo,
     });
     setExpandedNivel(nivel);

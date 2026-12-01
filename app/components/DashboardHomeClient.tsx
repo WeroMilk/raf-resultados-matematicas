@@ -4,7 +4,7 @@ import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { ResultadosMultiRAF, EscuelaResumen } from "@/types/raf";
-import { etiquetaZona, filtrarEscuelasPorSubsistema, getZonaFromCct, parseSubsistema } from "@/lib/zonas";
+import { etiquetaFiltroZonas, filtrarEscuelasPorSubsistema, filtrarEscuelasPorZona, parseSubsistema, parseZonasParam } from "@/lib/zonas";
 import { EVALUACION_ATERRIZAJE_2026, EVALUACION_DESPEGUE_2025, EVALUACIONES_META, parseModoVista } from "@/lib/evaluaciones";
 import { getEscuelasForEval } from "@/lib/resultados-utils";
 import { agregarGlobal, porcentajesReactivosGlobales } from "@/lib/comparativa";
@@ -64,14 +64,6 @@ interface Props {
   zonaForced?: number;
 }
 
-function filtrarZona(escuelas: EscuelaResumen[], zona: number | null) {
-  if (zona == null) return escuelas;
-  return escuelas.filter((e) => {
-    const z = getZonaFromCct(e.cct);
-    return zona === 0 ? z == null || z === 0 : z === zona;
-  });
-}
-
 export default function DashboardHomeClient({ data, cobertura, isSuper, zonaForced }: Props) {
   const isMdUp = useIsMdUp();
   const searchParams = useSearchParams();
@@ -80,35 +72,32 @@ export default function DashboardHomeClient({ data, cobertura, isSuper, zonaForc
     return parsed === "comparar" ? "resultados" : parsed;
   })();
   const sub = parseSubsistema(searchParams.get("sub"));
-  const zonaParam = searchParams.get("zona");
-  const zonaParsed = zonaParam != null && zonaParam !== "" ? parseInt(zonaParam, 10) : null;
-  const zonaFromUrl = zonaParsed != null && !isNaN(zonaParsed) ? zonaParsed : null;
-  const zonaSeleccionada = zonaForced ?? (isSuper ? zonaFromUrl : null);
-  const cct = (searchParams.get("cct") ?? "").toUpperCase();
+  const zonasSeleccionadas = zonaForced != null ? [zonaForced] : isSuper ? parseZonasParam(searchParams.getAll("zona")) : [];
+  const ccts = searchParams.getAll("cct").map((c) => c.toUpperCase()).filter(Boolean);
 
   const aplicar = (list: EscuelaResumen[]) => {
-    let out = filtrarZona(filtrarEscuelasPorSubsistema(list, sub), zonaSeleccionada);
-    if (cct) out = out.filter((e) => e.cct.toUpperCase() === cct);
+    let out = filtrarEscuelasPorZona(filtrarEscuelasPorSubsistema(list, sub), zonasSeleccionadas);
+    if (ccts.length) out = out.filter((e) => ccts.includes(e.cct.toUpperCase()));
     return out;
   };
 
   const escuelas2025 = useMemo(
     () => aplicar(getEscuelasForEval(data, EVALUACION_DESPEGUE_2025)),
-    [data, zonaSeleccionada, sub, cct]
+    [data, zonasSeleccionadas, sub, ccts]
   );
   const escuelas2026 = useMemo(
     () => aplicar(getEscuelasForEval(data, EVALUACION_ATERRIZAJE_2026)),
-    [data, zonaSeleccionada, sub, cct]
+    [data, zonasSeleccionadas, sub, ccts]
   );
 
   const escuelas = evalMode === "aterrizaje-2026" ? escuelas2026 : escuelas2025;
   const evalId = evalMode === "aterrizaje-2026" ? EVALUACION_ATERRIZAJE_2026 : EVALUACION_DESPEGUE_2025;
   const evalNombre = evalMode === "aterrizaje-2026" ? EVALUACIONES_META[EVALUACION_ATERRIZAJE_2026].nombre : EVALUACIONES_META[EVALUACION_DESPEGUE_2025].nombre;
 
-  const navHref = (path: string) => appendNavParams(path, { evalMode, zona: zonaSeleccionada, sub, cct });
-  const compararNavHref = (path: string) => appendNavParams(path, { evalMode: "comparar", zona: zonaSeleccionada, sub, cct });
+  const navHref = (path: string) => appendNavParams(path, { evalMode, zona: zonasSeleccionadas, sub, cct: ccts });
+  const compararNavHref = (path: string) => appendNavParams(path, { evalMode: "comparar", zona: zonasSeleccionadas, sub, cct: ccts });
   const inicioHref = navHref("/");
-  const resultadosInicioHref = appendNavParams("/", { evalMode: "resultados", zona: zonaSeleccionada, sub, cct });
+  const resultadosInicioHref = appendNavParams("/", { evalMode: "resultados", zona: zonasSeleccionadas, sub, cct: ccts });
 
   const totalAlumnos = escuelas.reduce((s, e) => s + e.totalEstudiantes, 0);
   const totalReq = escuelas.reduce((s, e) => s + e.requiereApoyo, 0);
@@ -147,8 +136,8 @@ export default function DashboardHomeClient({ data, cobertura, isSuper, zonaForc
             title={
               evalMode === "aterrizaje-2026"
                 ? "Sin datos de Aterrizaje 2027"
-                : zonaSeleccionada != null
-                  ? `Sin escuelas en ${zonaSeleccionada === 0 ? "Sin asignar" : etiquetaZona(zonaSeleccionada)}`
+                : zonasSeleccionadas.length
+                  ? `Sin escuelas en ${etiquetaFiltroZonas(zonasSeleccionadas)}`
                   : "Sin datos cargados"
             }
             description={
@@ -200,7 +189,7 @@ export default function DashboardHomeClient({ data, cobertura, isSuper, zonaForc
                   <p className="text-sm font-semibold lg:text-base">
                     <span className="tabular-nums">{totalAlumnos.toLocaleString("es-MX")}</span> alumnos evaluados ·{" "}
                     <span className="tabular-nums">{escuelas.length}</span> escuelas · {evalNombre}
-                    {zonaSeleccionada != null && ` · Zona ${zonaSeleccionada}`}
+                    {zonasSeleccionadas.length > 0 && ` · ${etiquetaFiltroZonas(zonasSeleccionadas)}`}
                   </p>
                 </section>
               </div>

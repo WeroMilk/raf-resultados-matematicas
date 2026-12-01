@@ -57,16 +57,19 @@ export default function Nav({ session }: { session?: Session }) {
     ? [{ ...allLinks[0], href: escuelaHref!, label: "Mi escuela" }]
     : allLinks;
 
-  const zona =
-    session?.tipo === "zona" ? session.zona : session?.tipo === "super" ? searchParams.get("zona") : null;
-  const zonaNum = typeof zona === "number" ? zona : zona != null && zona !== "" ? parseInt(zona, 10) : null;
+  const zonas =
+    session?.tipo === "zona"
+      ? [session.zona]
+      : session?.tipo === "super"
+        ? searchParams.getAll("zona").map((z) => parseInt(z, 10)).filter((n) => !isNaN(n))
+        : [];
   const sub = searchParams.get("sub");
-  const cct = searchParams.get("cct");
+  const ccts = searchParams.getAll("cct").map((c) => c.toUpperCase()).filter(Boolean);
   const evalMode = parseModoVista(searchParams.get("eval"));
 
   const getHref = (href: string) => {
     const base = isEscuela && href === "/" ? escuelaHref! : href;
-    return appendNavParams(base, { evalMode, zona: zonaNum, sub, cct });
+    return appendNavParams(base, { evalMode, zona: zonas, sub, cct: ccts });
   };
 
   return (
