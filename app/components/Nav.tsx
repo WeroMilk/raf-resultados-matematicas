@@ -57,8 +57,8 @@ export default function Nav({ session }: { session?: Session }) {
     ? [{ ...allLinks[0], href: escuelaHref!, label: "Mi escuela" }]
     : allLinks;
 
-  const zonas =
-    session?.tipo === "zona"
+  const zonas: number[] =
+    session?.tipo === "zona" && session.zona != null
       ? [session.zona]
       : session?.tipo === "super"
         ? searchParams.getAll("zona").map((z) => parseInt(z, 10)).filter((n) => !isNaN(n))
