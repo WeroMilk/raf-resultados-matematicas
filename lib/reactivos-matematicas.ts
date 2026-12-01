@@ -18,12 +18,12 @@ export const REACTIVOS_DESPEGUE_2025: ReactivoInfo[] = [
     pregunta:
       "El dueño de un negocio elaboró dos cheques para pagar a sus proveedores. El primer cheque lo hizo por la cantidad de dos mil quinientos cinco pesos y el segundo por la cantidad de trece mil setecientos sesenta y dos pesos. ¿Cuánto dinero pagó en total?",
     opciones: [
-      { letra: "a", texto: "$15267" },
-      { letra: "b", texto: "$16267" },
+      { letra: "a", texto: "$16267" },
+      { letra: "b", texto: "$15267" },
       { letra: "c", texto: "$16312" },
       { letra: "d", texto: "$16177" },
     ],
-    respuestaCorrecta: "B",
+    respuestaCorrecta: "A",
     evalua: "Suma de números naturales",
     argumentacion: "Para responder acertadamente, el alumno efectúa la suma de números naturales: 2505 + 13762 = 16267.",
   },
@@ -207,9 +207,9 @@ export const REACTIVOS_DESPEGUE_2025: ReactivoInfo[] = [
     pregunta:
       "La mamá de Carlos compró 8/4 kg de tomate, de los cuales utilizó 3/4 kg para hacer una salsa. ¿Cuántos kilogramos le quedaron después de hacer la salsa?",
     opciones: [
-      { letra: "a", texto: "1/4 kg" },
+      { letra: "a", texto: "3/4 kg" },
       { letra: "b", texto: "5/4 kg" },
-      { letra: "c", texto: "4/4 kg" },
+      { letra: "c", texto: "6/4 kg" },
       { letra: "d", texto: "11/8 kg" },
     ],
     respuestaCorrecta: "B",
@@ -232,16 +232,16 @@ export const REACTIVOS_DESPEGUE_2025: ReactivoInfo[] = [
   {
     numero: 17,
     pregunta:
-      "El área de un rectángulo se calcula multiplicando la base por la altura. Si un rectángulo tiene una base de 2/5 m y una altura de 2/8 m, ¿cuál es su área?",
+      "El área de un rectángulo se calcula multiplicando la base por la altura. Si un rectángulo tiene una base de 2/5 m y una altura de 7/8 m, ¿cuál es su área?",
     opciones: [
       { letra: "a", texto: "9/13 m²" },
       { letra: "b", texto: "16/35 m²" },
-      { letra: "c", texto: "2/20 m²" },
+      { letra: "c", texto: "7/20 m²" },
       { letra: "d", texto: "40/14 m²" },
     ],
     respuestaCorrecta: "C",
     evalua: "Multiplicación de fracciones",
-    argumentacion: "Para responder acertadamente, el alumno multiplica las fracciones: 2/5 × 2/8 = 4/40 = 2/20 m².",
+    argumentacion: "Para responder acertadamente, el alumno multiplica las fracciones: 2/5 × 7/8 = 14/40 = 7/20 m².",
   },
   {
     numero: 18,

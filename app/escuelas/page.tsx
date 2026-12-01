@@ -3,17 +3,18 @@ import BackButton from "@/app/components/BackButton";
 import PageHeader from "@/app/components/PageHeader";
 import ScrollOnlyWhenNeeded from "@/app/components/ScrollOnlyWhenNeeded";
 import EscuelasContent from "./EscuelasContent";
+import FiltroSubsistema from "@/app/components/FiltroSubsistema";
 import FiltroZona from "@/app/components/FiltroZona";
 import SelectorEvaluacion from "@/app/components/SelectorEvaluacion";
 import { getEscuelasSync, getEscuelasConCobertura, getResultadosMultiSync } from "@/lib/data-server";
 import { getSession } from "@/lib/auth";
-import { getZonaFromCct, ZONAS_DISPONIBLES } from "@/lib/zonas";
+import { filtrarEscuelasPorSubsistema, getZonaFromCct, parseSubsistema } from "@/lib/zonas";
 import { EVALUACION_ATERRIZAJE_2026, EVALUACION_DESPEGUE_2025, parseModoVista } from "@/lib/evaluaciones";
 
 export default async function EscuelasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ zona?: string; eval?: string }>;
+  searchParams: Promise<{ zona?: string; eval?: string; sub?: string }>;
 }) {
   const params = await searchParams;
   const evalMode = parseModoVista(params.eval ?? null);
@@ -21,20 +22,22 @@ export default async function EscuelasPage({
   const session = await getSession(cookieStore.get("raf_session")?.value ?? null);
   const isSuper = session?.tipo === "super";
   const zonaForced = session?.tipo === "zona" ? session.zona : undefined;
+  const sub = parseSubsistema(params.sub);
   const zonaParam = params.zona;
-  const zonaFromUrl =
-    zonaParam && ZONAS_DISPONIBLES.includes(parseInt(zonaParam, 10))
-      ? parseInt(zonaParam, 10)
-      : null;
+  const zonaParsed = zonaParam != null && zonaParam !== "" ? parseInt(zonaParam, 10) : null;
+  const zonaFromUrl = zonaParsed != null && !isNaN(zonaParsed) ? zonaParsed : null;
   const zonaNum = zonaForced ?? (isSuper ? zonaFromUrl : null);
 
   const evalId = evalMode === "aterrizaje-2026" ? EVALUACION_ATERRIZAJE_2026 : EVALUACION_DESPEGUE_2025;
-  let escuelas = getEscuelasSync(evalId);
+  let escuelas = filtrarEscuelasPorSubsistema(getEscuelasSync(evalId), sub);
   if (zonaNum != null) {
-    escuelas = escuelas.filter((e) => getZonaFromCct(e.cct) === zonaNum);
+    escuelas = escuelas.filter((e) => {
+      const z = getZonaFromCct(e.cct);
+      return zonaNum === 0 ? z == null || z === 0 : z === zonaNum;
+    });
   }
 
-  const backQs = [zonaNum != null ? `zona=${zonaNum}` : "", evalMode !== "despegue-2025" ? `eval=${evalMode}` : ""].filter(Boolean).join("&");
+  const backQs = [sub ? `sub=${sub}` : "", zonaNum != null ? `zona=${zonaNum}` : "", evalMode !== "despegue-2025" ? `eval=${evalMode}` : ""].filter(Boolean).join("&");
   const backHref = backQs ? `/?${backQs}` : "/";
 
   return (
@@ -42,7 +45,14 @@ export default async function EscuelasPage({
       <PageHeader
         leadingOnMobile={<BackButton href={backHref} label="Inicio" />}
         belowLogoOnMobile={<SelectorEvaluacion compact />}
-        centerContent={isSuper && zonaForced == null ? <FiltroZona isSuper={isSuper} /> : undefined}
+        centerContent={
+          isSuper && zonaForced == null ? (
+            <div className="flex items-center gap-2">
+              <FiltroSubsistema />
+              <FiltroZona isSuper={isSuper} />
+            </div>
+          ) : undefined
+        }
       >
         <h1 className="mt-0.5 text-base font-bold">Por escuela</h1>
         <p className="text-xs text-foreground/80">Selecciona una escuela.</p>

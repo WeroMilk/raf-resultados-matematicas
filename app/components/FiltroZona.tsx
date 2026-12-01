@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useId, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
-import { ZONAS_DISPONIBLES } from "@/lib/zonas";
+import { etiquetaZona, parseSubsistema, zonasDeSubsistema } from "@/lib/zonas";
 
 interface Props {
   isSuper: boolean;
@@ -11,13 +11,8 @@ interface Props {
   compact?: boolean;
 }
 
-const OPTIONS: { value: number | null; label: string }[] = [
-  { value: null, label: "Todas las zonas" },
-  ...ZONAS_DISPONIBLES.map((z) => ({ value: z, label: `Zona ${z}` })),
-];
-
 function triggerLabelFor(zona: number | null): string {
-  return zona == null ? "Zonas" : `Zona ${zona}`;
+  return zona == null ? "Zonas" : etiquetaZona(zona);
 }
 
 function ChevronIcon({ open }: { open: boolean }) {
@@ -57,9 +52,15 @@ export default function FiltroZona({ isSuper, className = "", compact = false }:
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
 
+  const sub = parseSubsistema(searchParams.get("sub"));
+  const zonasMenu = zonasDeSubsistema(sub);
+  const options: { value: number | null; label: string }[] = [
+    { value: null, label: "Todas las zonas" },
+    ...zonasMenu.map((z) => ({ value: z, label: etiquetaZona(z) })),
+  ];
   const zonaParam = searchParams.get("zona");
-  const value = zonaParam ? parseInt(zonaParam, 10) : null;
-  const isValid = value != null && ZONAS_DISPONIBLES.includes(value);
+  const value = zonaParam != null && zonaParam !== "" ? parseInt(zonaParam, 10) : null;
+  const isValid = value != null && !isNaN(value) && zonasMenu.includes(value);
   const selectedValue = isValid ? value : null;
   const triggerLabel = triggerLabelFor(selectedValue);
 
@@ -121,7 +122,7 @@ export default function FiltroZona({ isSuper, className = "", compact = false }:
 
   const optionList = (
     <ul role="listbox" id={listId} aria-label="Filtrar por zona" className="m-0 list-none p-1.5">
-      {OPTIONS.map((opt) => {
+      {options.map((opt) => {
         const isSelected = opt.value === selectedValue;
         return (
           <li key={opt.value ?? "all"} role="presentation">

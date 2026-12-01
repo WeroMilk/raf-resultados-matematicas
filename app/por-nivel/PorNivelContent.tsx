@@ -8,6 +8,7 @@ import { EVALUACION_ATERRIZAJE_2026, EVALUACION_DESPEGUE_2025, parseModoVista } 
 import { appendNavParams } from "@/lib/evaluacion-url";
 import TablaAlumnosNivel from "@/app/components/TablaAlumnosNivel";
 import DropdownIos from "@/app/components/DropdownIos";
+import FiltroSubsistema from "@/app/components/FiltroSubsistema";
 import FiltroZona from "@/app/components/FiltroZona";
 
 export type RowNivel = {
@@ -211,9 +212,12 @@ export default function PorNivelContent({
           {!soloCct && (
             <>
               {isSuper && zonaForced == null && (
-                <div className="w-full min-w-0 sm:w-[160px] sm:shrink-0">
-                  <FiltroZona isSuper={isSuper} className="max-w-none" />
-                </div>
+                <>
+                  <FiltroSubsistema />
+                  <div className="w-full min-w-0 sm:w-[160px] sm:shrink-0">
+                    <FiltroZona isSuper={isSuper} className="max-w-none" />
+                  </div>
+                </>
               )}
               <div className="flex w-full min-w-0 flex-col gap-1 sm:w-auto sm:shrink-0 sm:flex-row sm:items-center sm:gap-2">
                 <span className="text-xs font-semibold sm:whitespace-nowrap">Organizar por:</span>

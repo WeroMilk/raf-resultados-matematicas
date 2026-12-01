@@ -22,9 +22,12 @@ export function appendEvalParam(href: string, evalMode: ModoVista): string {
 
 export function appendNavParams(
   href: string,
-  opts: { evalMode?: ModoVista; zona?: number | null; from?: string | null }
+  opts: { evalMode?: ModoVista; zona?: number | null; sub?: string | null; from?: string | null }
 ): string {
   let out = href;
+  if (opts.sub) {
+    out = appendQueryParams(out, { sub: opts.sub });
+  }
   if (opts.zona != null) {
     out = appendQueryParams(out, { zona: opts.zona });
   }

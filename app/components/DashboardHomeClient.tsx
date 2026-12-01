@@ -4,7 +4,7 @@ import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { ResultadosMultiRAF, EscuelaResumen } from "@/types/raf";
-import { getZonaFromCct, ZONAS_DISPONIBLES } from "@/lib/zonas";
+import { etiquetaZona, filtrarEscuelasPorSubsistema, getZonaFromCct, parseSubsistema } from "@/lib/zonas";
 import { EVALUACION_ATERRIZAJE_2026, EVALUACION_DESPEGUE_2025, EVALUACIONES_META, parseModoVista } from "@/lib/evaluaciones";
 import { getEscuelasForEval } from "@/lib/resultados-utils";
 import { agregarGlobal, porcentajesReactivosGlobales } from "@/lib/comparativa";
@@ -13,6 +13,7 @@ import PageHeader from "@/app/components/PageHeader";
 import ScrollOnlyWhenNeeded from "@/app/components/ScrollOnlyWhenNeeded";
 import ChartPastelNiveles from "@/app/components/ChartPastelNiveles";
 import ChartBarrasReactivos from "@/app/components/ChartBarrasReactivos";
+import FiltroSubsistema from "@/app/components/FiltroSubsistema";
 import FiltroZona from "@/app/components/FiltroZona";
 import SelectorEvaluacion from "@/app/components/SelectorEvaluacion";
 import KpiNivelCard from "@/app/components/KpiNivelCard";
@@ -66,7 +67,10 @@ interface Props {
 
 function filtrarZona(escuelas: EscuelaResumen[], zona: number | null) {
   if (zona == null) return escuelas;
-  return escuelas.filter((e) => getZonaFromCct(e.cct) === zona);
+  return escuelas.filter((e) => {
+    const z = getZonaFromCct(e.cct);
+    return zona === 0 ? z == null || z === 0 : z === zona;
+  });
 }
 
 export default function DashboardHomeClient({ data, cobertura, isSuper, zonaForced }: Props) {
@@ -76,21 +80,29 @@ export default function DashboardHomeClient({ data, cobertura, isSuper, zonaForc
     const parsed = parseModoVista(searchParams.get("eval"));
     return parsed === "comparar" ? "resultados" : parsed;
   })();
+  const sub = parseSubsistema(searchParams.get("sub"));
   const zonaParam = searchParams.get("zona");
-  const zonaFromUrl = zonaParam && ZONAS_DISPONIBLES.includes(parseInt(zonaParam, 10)) ? parseInt(zonaParam, 10) : null;
+  const zonaParsed = zonaParam != null && zonaParam !== "" ? parseInt(zonaParam, 10) : null;
+  const zonaFromUrl = zonaParsed != null && !isNaN(zonaParsed) ? zonaParsed : null;
   const zonaSeleccionada = zonaForced ?? (isSuper ? zonaFromUrl : null);
 
-  const escuelas2025 = useMemo(() => filtrarZona(getEscuelasForEval(data, EVALUACION_DESPEGUE_2025), zonaSeleccionada), [data, zonaSeleccionada]);
-  const escuelas2026 = useMemo(() => filtrarZona(getEscuelasForEval(data, EVALUACION_ATERRIZAJE_2026), zonaSeleccionada), [data, zonaSeleccionada]);
+  const escuelas2025 = useMemo(
+    () => filtrarZona(filtrarEscuelasPorSubsistema(getEscuelasForEval(data, EVALUACION_DESPEGUE_2025), sub), zonaSeleccionada),
+    [data, zonaSeleccionada, sub]
+  );
+  const escuelas2026 = useMemo(
+    () => filtrarZona(filtrarEscuelasPorSubsistema(getEscuelasForEval(data, EVALUACION_ATERRIZAJE_2026), sub), zonaSeleccionada),
+    [data, zonaSeleccionada, sub]
+  );
 
   const escuelas = evalMode === "aterrizaje-2026" ? escuelas2026 : escuelas2025;
   const evalId = evalMode === "aterrizaje-2026" ? EVALUACION_ATERRIZAJE_2026 : EVALUACION_DESPEGUE_2025;
   const evalNombre = evalMode === "aterrizaje-2026" ? EVALUACIONES_META[EVALUACION_ATERRIZAJE_2026].nombre : EVALUACIONES_META[EVALUACION_DESPEGUE_2025].nombre;
 
-  const navHref = (path: string) => appendNavParams(path, { evalMode, zona: zonaSeleccionada });
-  const compararNavHref = (path: string) => appendNavParams(path, { evalMode: "comparar", zona: zonaSeleccionada });
+  const navHref = (path: string) => appendNavParams(path, { evalMode, zona: zonaSeleccionada, sub });
+  const compararNavHref = (path: string) => appendNavParams(path, { evalMode: "comparar", zona: zonaSeleccionada, sub });
   const inicioHref = navHref("/");
-  const resultadosInicioHref = appendNavParams("/", { evalMode: "resultados", zona: zonaSeleccionada });
+  const resultadosInicioHref = appendNavParams("/", { evalMode: "resultados", zona: zonaSeleccionada, sub });
 
   const totalAlumnos = escuelas.reduce((s, e) => s + e.totalEstudiantes, 0);
   const totalReq = escuelas.reduce((s, e) => s + e.requiereApoyo, 0);
@@ -111,7 +123,14 @@ export default function DashboardHomeClient({ data, cobertura, isSuper, zonaForc
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden gap-1 animate-fade-in p-2 lg:gap-4 lg:p-0">
       <PageHeader
         belowLogoOnMobile={<SelectorEvaluacion compact />}
-        centerContent={isSuper && zonaForced == null ? <FiltroZona isSuper={isSuper} compact /> : undefined}
+        centerContent={
+          isSuper && zonaForced == null ? (
+            <div className="flex items-center gap-2">
+              <FiltroSubsistema compact />
+              <FiltroZona isSuper={isSuper} compact />
+            </div>
+          ) : undefined
+        }
       >
         <div className="page-header-text page-header-text--compact">
           <h1 className="page-title text-base lg:text-xl">RAF Matemáticas</h1>
@@ -126,7 +145,7 @@ export default function DashboardHomeClient({ data, cobertura, isSuper, zonaForc
               evalMode === "aterrizaje-2026"
                 ? "Sin datos de Aterrizaje 2027"
                 : zonaSeleccionada != null
-                  ? `Sin escuelas en la Zona ${zonaSeleccionada}`
+                  ? `Sin escuelas en ${zonaSeleccionada === 0 ? "Sin asignar" : etiquetaZona(zonaSeleccionada)}`
                   : "Sin datos cargados"
             }
             description={
