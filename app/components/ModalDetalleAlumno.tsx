@@ -15,7 +15,6 @@ import {
   esCorrectoPorMarca,
   esRespuestaCorrecta,
   NUM_REACTIVOS_MATEMATICAS,
-  respuestaParaMostrar,
   usaFormatoCX,
 } from "@/lib/calificar-respuestas";
 import ModalCloseFooter from "./ModalCloseFooter";
@@ -119,12 +118,11 @@ function ContenidoExamen({ alumno, evalId }: { alumno: AlumnoRAF; evalId: Evalua
           const esCorrecto =
             porMarca != null ? porMarca : esRespuestaCorrecta(resp, correcta, formatoCX, sinResponder);
           const esError = !esCorrecto && (porMarca != null || (resp !== "-" && resp !== ""));
+          const letraOpcion = !formatoCX && /^[ABCD]$/.test(resp) ? resp : "";
           const letraMostrar = esCorrecto
-            ? porMarca != null && /^[ABCD]$/.test(resp)
-              ? resp
-              : correcta
+            ? letraOpcion || correcta
             : esError
-              ? respuestaParaMostrar(resp, correcta, false, false)
+              ? letraOpcion || correcta
               : sinResponder
                 ? "X?"
                 : null;
@@ -141,7 +139,7 @@ function ContenidoExamen({ alumno, evalId }: { alumno: AlumnoRAF; evalId: Evalua
               }`}
               title={
                 info
-                  ? `R${num}: ${info.evalua} - ${esCorrecto ? `Correcto${porMarca != null && /^[ABCD]$/.test(resp) ? ` (${resp})` : ` (${correcta})`}` : sinResponder ? "Sin responder" : `Marcó ${letraMostrar}${!usaMarcas ? `, correcta ${correcta}` : ""}`}`
+                  ? `R${num}: ${info.evalua} - ${esCorrecto ? `Correcto (${letraMostrar})` : sinResponder ? "Sin responder" : letraOpcion ? `Marcó ${letraOpcion}, correcta ${correcta}` : `Correcta ${correcta}`}`
                   : ""
               }
             >
@@ -158,29 +156,20 @@ function ContenidoExamen({ alumno, evalId }: { alumno: AlumnoRAF; evalId: Evalua
       {errores.length > 0 && (
         <div className="rounded-xl border border-[var(--border)] bg-[var(--fill-tertiary)]/30 px-4 py-3">
           <p className="text-xs font-semibold text-[var(--foreground)]/80 mb-2">Errores (Reactivo · marcó · correcta)</p>
-          {(errores.some((e) => e.marcadoDisplay === "?") || errores.some((e) => e.marcadoDisplay === "X?")) && (
-            <p className="text-[10px] text-[var(--foreground)]/60 mb-1.5 italic">
-              X? = sin responder · ? = la fuente no registra la opción
-            </p>
-          )}
           <div className="space-y-1">
             {errores.map((e) => {
               const info = getReactivoInfo(e.num, evalId);
+              const marco = /^[ABCD]$/.test((e.marcado ?? "").toUpperCase()) ? e.marcado.toUpperCase() : "";
               return (
                 <div key={e.num} className="flex items-center gap-2 text-xs">
                   <span className="font-medium">R{e.num}:</span>
-                  <span
-                    className="text-[var(--requiere-apoyo)]"
-                    title={e.marcadoDisplay === "?" ? "La fuente de datos no registra la opción seleccionada" : undefined}
-                  >
-                    {e.marcadoDisplay}
-                  </span>
-                  {!usaMarcas && (
-                    <>
-                      <span>→</span>
-                      <span className="text-[var(--esperado)] font-medium">{e.correcta}</span>
-                    </>
+                  {marco ? (
+                    <span className="text-[var(--requiere-apoyo)]">{marco}</span>
+                  ) : (
+                    <span className="text-[var(--foreground)]/50">sin letra</span>
                   )}
+                  <span>→</span>
+                  <span className="text-[var(--esperado)] font-medium">{e.correcta}</span>
                   {info && <span className="text-[var(--foreground)]/60">({info.evalua})</span>}
                 </div>
               );
