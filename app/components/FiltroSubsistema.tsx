@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import {
   SUBSISTEMAS,
@@ -19,6 +20,10 @@ export default function FiltroSubsistema() {
   const cct = (searchParams.get("cct") ?? "").toUpperCase();
   const zonas = zonasDeSubsistema(sub);
   const escuelas = escuelasDelFiltro(sub, zona);
+  const uid = useId();
+  const idSub = `${uid}-sub`;
+  const idZona = `${uid}-zona`;
+  const idEscuela = `${uid}-cct`;
 
   const ir = (next: { sub: string; zona: string; cct: string }) => {
     const q = new URLSearchParams(searchParams.toString());
@@ -34,11 +39,11 @@ export default function FiltroSubsistema() {
 
   return (
     <div className="filtros-globales">
-      <label htmlFor="filtro-subsistema">
+      <label htmlFor={idSub}>
         <span>Subsistema</span>
         <select
-          id="filtro-subsistema"
-          name="sub"
+          id={idSub}
+          name={idSub}
           className="filtro-select select-ios"
           value={sub ?? ""}
           aria-label="Filtrar por subsistema"
@@ -52,11 +57,11 @@ export default function FiltroSubsistema() {
           ))}
         </select>
       </label>
-      <label htmlFor="filtro-zona">
+      <label htmlFor={idZona}>
         <span>Zona</span>
         <select
-          id="filtro-zona"
-          name="zona"
+          id={idZona}
+          name={idZona}
           className="filtro-select select-ios"
           value={zona != null && zonas.includes(zona) ? String(zona) : ""}
           aria-label="Filtrar por zona"
@@ -71,11 +76,11 @@ export default function FiltroSubsistema() {
           ))}
         </select>
       </label>
-      <label htmlFor="filtro-escuela">
+      <label htmlFor={idEscuela}>
         <span>Escuela</span>
         <select
-          id="filtro-escuela"
-          name="cct"
+          id={idEscuela}
+          name={idEscuela}
           className="filtro-select select-ios"
           value={escuelas.includes(cct) ? cct : ""}
           aria-label="Filtrar por escuela"
