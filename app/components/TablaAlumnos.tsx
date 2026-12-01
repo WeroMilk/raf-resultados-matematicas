@@ -214,6 +214,8 @@ export default function TablaAlumnos({ alumnos, cct, comparativa, evalId = EVALU
       <div className="sticky top-0 border-b border-border bg-card p-2">
         <input
           type="search"
+          id="buscar-alumno"
+          name="buscar"
           placeholder="Buscar..."
           value={filter}
           onChange={(e) => setFilter(e.target.value)}

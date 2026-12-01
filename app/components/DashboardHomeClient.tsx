@@ -237,7 +237,7 @@ export default function DashboardHomeClient({ data, cobertura, isSuper, zonaForc
             </section>
 
             <p className="mt-3 shrink-0 px-1 pb-1 text-center text-[10px] text-foreground/50 md:mt-1 md:text-left">
-              Última actualización: {formatActualizacion(data.generado)}
+              Última actualización: <span suppressHydrationWarning>{formatActualizacion(data.generado)}</span>
             </p>
           </>
         )}

@@ -16,9 +16,9 @@ function MobileControlsRow({
   if (!centerContent && !belowLogoOnMobile) return null;
 
   return (
-    <div className="page-header-mobile__controls flex w-full min-w-0 items-center gap-1.5">
-      {centerContent && <div className="page-header-mobile__zona w-[5.75rem] shrink-0">{centerContent}</div>}
-      {belowLogoOnMobile && <div className="min-w-0 flex-1">{belowLogoOnMobile}</div>}
+    <div className="page-header-mobile__controls flex w-full min-w-0 flex-col gap-2">
+      {centerContent && <div className="w-full min-w-0">{centerContent}</div>}
+      {belowLogoOnMobile && <div className="min-w-0">{belowLogoOnMobile}</div>}
     </div>
   );
 }
@@ -69,7 +69,7 @@ export default function PageHeader({
 
         {showControls && (
           <div className="flex min-w-0 max-w-[28rem] flex-1 items-center justify-end gap-3 self-center">
-            {centerContent && <div className="w-[6.5rem] shrink-0">{centerContent}</div>}
+            {centerContent && <div className="min-w-[15rem] max-w-[18rem] flex-1">{centerContent}</div>}
             {belowLogoOnMobile && <div className="min-w-0 flex-1">{belowLogoOnMobile}</div>}
           </div>
         )}

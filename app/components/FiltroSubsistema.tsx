@@ -33,11 +33,13 @@ export default function FiltroSubsistema() {
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
-      <label className="flex items-center gap-1 text-xs">
-        <span className="shrink-0 text-foreground/70">Subsistema</span>
+    <div className="filtros-globales">
+      <label htmlFor="filtro-subsistema">
+        <span>Subsistema</span>
         <select
-          className="max-w-[9.5rem] rounded-lg border border-border bg-card px-2 py-1.5 text-sm"
+          id="filtro-subsistema"
+          name="sub"
+          className="filtro-select select-ios"
           value={sub ?? ""}
           aria-label="Filtrar por subsistema"
           onChange={(e) => ir({ sub: e.target.value, zona: "", cct: "" })}
@@ -50,10 +52,12 @@ export default function FiltroSubsistema() {
           ))}
         </select>
       </label>
-      <label className="flex items-center gap-1 text-xs">
-        <span className="shrink-0 text-foreground/70">Zona</span>
+      <label htmlFor="filtro-zona">
+        <span>Zona</span>
         <select
-          className="max-w-[8.5rem] rounded-lg border border-border bg-card px-2 py-1.5 text-sm disabled:opacity-50"
+          id="filtro-zona"
+          name="zona"
+          className="filtro-select select-ios"
           value={zona != null && zonas.includes(zona) ? String(zona) : ""}
           aria-label="Filtrar por zona"
           disabled={!sub}
@@ -67,10 +71,12 @@ export default function FiltroSubsistema() {
           ))}
         </select>
       </label>
-      <label className="flex items-center gap-1 text-xs">
-        <span className="shrink-0 text-foreground/70">Escuela</span>
+      <label htmlFor="filtro-escuela">
+        <span>Escuela</span>
         <select
-          className="max-w-[9.5rem] rounded-lg border border-border bg-card px-2 py-1.5 text-sm disabled:opacity-50"
+          id="filtro-escuela"
+          name="cct"
+          className="filtro-select select-ios"
           value={escuelas.includes(cct) ? cct : ""}
           aria-label="Filtrar por escuela"
           disabled={!sub}

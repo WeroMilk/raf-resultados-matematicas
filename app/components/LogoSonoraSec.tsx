@@ -30,7 +30,7 @@ function LogoTextFallback() {
 export default function LogoSonoraSec({
   className = "",
   maxWidth = 200,
-  priority = false,
+  priority = true,
   compact = false,
   prominent = false,
 }: {
@@ -65,7 +65,7 @@ export default function LogoSonoraSec({
         style={{
           maxWidth: "100%",
           maxHeight: maxH,
-          width: prominent ? "100%" : "auto",
+          width: "100%",
           height: "auto",
           aspectRatio: "603 / 295",
           marginLeft: "auto",
