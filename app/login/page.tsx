@@ -178,9 +178,8 @@ export default function LoginPage() {
 
             name="password"
 
-            type="text"
-              inputMode="text"
-              autoComplete="off"
+            type="password"
+              autoComplete="current-password"
 
             placeholder="Contraseña"
 
@@ -193,7 +192,6 @@ export default function LoginPage() {
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              onTouchStart={(e) => e.currentTarget.focus()}
               className="login-password w-full rounded-xl border border-border bg-card px-4 py-3.5 text-foreground placeholder:text-foreground/50 focus:outline-none focus:ring-2 focus:ring-[var(--guinda)] focus:border-[var(--guinda)] disabled:opacity-60"
 
           />
