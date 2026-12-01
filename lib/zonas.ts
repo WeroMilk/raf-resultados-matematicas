@@ -381,6 +381,16 @@ export function cctEnSubsistema(cct: string, sub: SubsistemaId): boolean {
   if (sub === "estatales") return c.startsWith("26EES") || c.startsWith("26EST");
   if (sub === "tecnicas") return c.startsWith("26DST");
   if (sub === "telesecundarias") return c.startsWith("26ETV");
+  if (sub === "generales") return c.startsWith("26DES");
+  return false;
+}
+
+export function escuelasDelFiltro(sub: SubsistemaId | null, zona: number | null): string[] {
+  if (!sub) return [];
+  return Object.entries(ESCUELA_A_ZONA)
+    .filter(([cct, z]) => cctEnSubsistema(cct, sub) && (zona == null || z === zona))
+    .map(([cct]) => cct)
+    .sort();
 }
 
 export function filtrarEscuelasPorSubsistema<T extends { cct: string }>(

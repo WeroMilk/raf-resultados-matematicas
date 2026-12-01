@@ -20,7 +20,7 @@ const PARAM_TO_NIVEL: Record<string, NivelRAF> = {
 export default async function PorNivelPage({
   searchParams,
 }: {
-  searchParams: Promise<{ nivel?: string; grupo?: string; zona?: string; eval?: string; from?: string; sub?: string }>;
+  searchParams: Promise<{ nivel?: string; grupo?: string; zona?: string; eval?: string; from?: string; sub?: string; cct?: string }>;
 }) {
   const params = await searchParams;
   const evalMode = parseModoVista(params.eval ?? null);
@@ -97,6 +97,20 @@ export default async function PorNivelPage({
     }
   }
 
+  const cctFiltro = (params.cct ?? "").toUpperCase();
+  if (cctFiltro) {
+    escuelas = escuelas.filter((e) => e.cct.toUpperCase() === cctFiltro);
+  }
+  if (sub || cctFiltro) {
+    const ccts = new Set(escuelas.map((e) => e.cct));
+    for (const nivel of NIVELES_CON_EXAMEN) {
+      alumnosPorNivel[nivel] = alumnosPorNivel[nivel].filter((r) => ccts.has(r.cct));
+      if (alumnosPorNivel2026) {
+        alumnosPorNivel2026[nivel] = alumnosPorNivel2026[nivel].filter((r) => ccts.has(r.cct));
+      }
+    }
+  }
+
   const gruposOptions = escuelas.flatMap((e) =>
     e.grupos.map((g) => ({
       cct: e.cct,
@@ -108,6 +122,7 @@ export default async function PorNivelPage({
   const qsParts = [
     sub ? `sub=${sub}` : "",
     zonaNum != null ? `zona=${zonaNum}` : "",
+    cctFiltro ? `cct=${cctFiltro}` : "",
     evalMode !== "despegue-2025" ? `eval=${evalMode}` : "",
   ].filter(Boolean);
   const qs = qsParts.length ? `?${qsParts.join("&")}` : "";

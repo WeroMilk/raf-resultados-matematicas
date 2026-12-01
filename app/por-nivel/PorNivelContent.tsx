@@ -9,7 +9,6 @@ import { appendNavParams } from "@/lib/evaluacion-url";
 import TablaAlumnosNivel from "@/app/components/TablaAlumnosNivel";
 import DropdownIos from "@/app/components/DropdownIos";
 import FiltroSubsistema from "@/app/components/FiltroSubsistema";
-import FiltroZona from "@/app/components/FiltroZona";
 
 export type RowNivel = {
   alumno: { nombre: string; apellido: string; grupo: string; porcentaje: number | null; nivel: NivelRAF; respuestas?: string[] };
@@ -211,14 +210,7 @@ export default function PorNivelContent({
         <div className="por-nivel-filtros flex min-w-0 flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
           {!soloCct && (
             <>
-              {isSuper && zonaForced == null && (
-                <>
-                  <FiltroSubsistema />
-                  <div className="w-full min-w-0 sm:w-[160px] sm:shrink-0">
-                    <FiltroZona isSuper={isSuper} className="max-w-none" />
-                  </div>
-                </>
-              )}
+              {isSuper && zonaForced == null && <FiltroSubsistema />}
               <div className="flex w-full min-w-0 flex-col gap-1 sm:w-auto sm:shrink-0 sm:flex-row sm:items-center sm:gap-2">
                 <span className="text-xs font-semibold sm:whitespace-nowrap">Organizar por:</span>
                 <div className="w-full min-w-0 sm:w-[160px] sm:shrink-0">

@@ -22,7 +22,7 @@ export function appendEvalParam(href: string, evalMode: ModoVista): string {
 
 export function appendNavParams(
   href: string,
-  opts: { evalMode?: ModoVista; zona?: number | null; sub?: string | null; from?: string | null }
+  opts: { evalMode?: ModoVista; zona?: number | null; sub?: string | null; cct?: string | null; from?: string | null }
 ): string {
   let out = href;
   if (opts.sub) {
@@ -30,6 +30,9 @@ export function appendNavParams(
   }
   if (opts.zona != null) {
     out = appendQueryParams(out, { zona: opts.zona });
+  }
+  if (opts.cct) {
+    out = appendQueryParams(out, { cct: opts.cct });
   }
   if (opts.evalMode && opts.evalMode !== "despegue-2025") {
     out = appendQueryParams(out, { eval: opts.evalMode });

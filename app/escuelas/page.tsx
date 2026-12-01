@@ -4,7 +4,6 @@ import PageHeader from "@/app/components/PageHeader";
 import ScrollOnlyWhenNeeded from "@/app/components/ScrollOnlyWhenNeeded";
 import EscuelasContent from "./EscuelasContent";
 import FiltroSubsistema from "@/app/components/FiltroSubsistema";
-import FiltroZona from "@/app/components/FiltroZona";
 import SelectorEvaluacion from "@/app/components/SelectorEvaluacion";
 import { getEscuelasSync, getEscuelasConCobertura, getResultadosMultiSync } from "@/lib/data-server";
 import { getSession } from "@/lib/auth";
@@ -14,7 +13,7 @@ import { EVALUACION_ATERRIZAJE_2026, EVALUACION_DESPEGUE_2025, parseModoVista } 
 export default async function EscuelasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ zona?: string; eval?: string; sub?: string }>;
+  searchParams: Promise<{ zona?: string; eval?: string; sub?: string; cct?: string }>;
 }) {
   const params = await searchParams;
   const evalMode = parseModoVista(params.eval ?? null);
@@ -36,8 +35,10 @@ export default async function EscuelasPage({
       return zonaNum === 0 ? z == null || z === 0 : z === zonaNum;
     });
   }
+  const cctFiltro = (params.cct ?? "").toUpperCase();
+  if (cctFiltro) escuelas = escuelas.filter((e) => e.cct.toUpperCase() === cctFiltro);
 
-  const backQs = [sub ? `sub=${sub}` : "", zonaNum != null ? `zona=${zonaNum}` : "", evalMode !== "despegue-2025" ? `eval=${evalMode}` : ""].filter(Boolean).join("&");
+  const backQs = [sub ? `sub=${sub}` : "", zonaNum != null ? `zona=${zonaNum}` : "", cctFiltro ? `cct=${cctFiltro}` : "", evalMode !== "despegue-2025" ? `eval=${evalMode}` : ""].filter(Boolean).join("&");
   const backHref = backQs ? `/?${backQs}` : "/";
 
   return (
@@ -47,10 +48,7 @@ export default async function EscuelasPage({
         belowLogoOnMobile={<SelectorEvaluacion compact />}
         centerContent={
           isSuper && zonaForced == null ? (
-            <div className="flex items-center gap-2">
-              <FiltroSubsistema />
-              <FiltroZona isSuper={isSuper} />
-            </div>
+            <FiltroSubsistema />
           ) : undefined
         }
       >

@@ -61,11 +61,12 @@ export default function Nav({ session }: { session?: Session }) {
     session?.tipo === "zona" ? session.zona : session?.tipo === "super" ? searchParams.get("zona") : null;
   const zonaNum = typeof zona === "number" ? zona : zona != null && zona !== "" ? parseInt(zona, 10) : null;
   const sub = searchParams.get("sub");
+  const cct = searchParams.get("cct");
   const evalMode = parseModoVista(searchParams.get("eval"));
 
   const getHref = (href: string) => {
     const base = isEscuela && href === "/" ? escuelaHref! : href;
-    return appendNavParams(base, { evalMode, zona: zonaNum, sub });
+    return appendNavParams(base, { evalMode, zona: zonaNum, sub, cct });
   };
 
   return (
