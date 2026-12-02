@@ -61,7 +61,7 @@ export default function ChartBarrasReactivos({
   const handleBarClick = (entry: unknown, index?: number) => {
     const payload = entry as { numero?: number };
     const num = payload?.numero ?? (index != null ? index + 1 : null);
-    if (typeof num === "number" && num >= 1 && num <= 12) {
+    if (typeof num === "number" && num >= 1 && num <= porcentajes.length) {
       setReactivoSeleccionado(num);
     }
   };
@@ -108,7 +108,7 @@ export default function ChartBarrasReactivos({
         ) : (
         <ResponsiveContainer width={Math.max(width, 1)} height={Math.max(height, 1)} minWidth={1} minHeight={1}>
           <BarChart data={data} margin={{ top: 14, right: 4, left: 0, bottom: 0 }}>
-            <XAxis dataKey="reactivo" tick={{ fontSize: 8 }} />
+            <XAxis dataKey="reactivo" interval={0} tick={{ fontSize: 8 }} />
             <YAxis
               domain={[0, 100]}
               tick={{ fontSize: 8 }}
