@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import {
@@ -37,6 +37,7 @@ function ListaFiltro({
   selected,
   multiple,
   onPick,
+  onApply,
 }: {
   label: string;
   placeholder: string;
@@ -44,27 +45,29 @@ function ListaFiltro({
   options: { value: string; label: string }[];
   selected: string[];
   multiple?: boolean;
-  onPick: (value: string) => void;
+  onPick?: (value: string) => void;
+  onApply?: (values: string[]) => void;
 }) {
   const listId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [menuRect, setMenuRect] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [draftSelected, setDraftSelected] = useState(selected);
+  const activeSelected = multiple ? draftSelected : selected;
 
   const updateLayout = useCallback(() => {
     const mobile = window.matchMedia("(max-width: 639px)").matches;
     setIsMobile(mobile);
-    if (open && !mobile && triggerRef.current) {
+    if (!mobile && triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
       setMenuRect({ top: rect.bottom + 6, left: rect.left, width: Math.max(rect.width, 220) });
     } else {
       setMenuRect(null);
     }
-  }, [open]);
+  }, []);
 
   useEffect(() => {
-    updateLayout();
     if (!open) return;
     window.addEventListener("resize", updateLayout);
     window.addEventListener("scroll", updateLayout, true);
@@ -102,15 +105,15 @@ function ListaFiltro({
           <button
             type="button"
             className="dropdown-ios__option flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-3 text-left text-sm font-medium text-foreground hover:bg-[var(--fill-tertiary)] sm:py-2.5"
-            onClick={() => onPick("")}
+            onClick={() => setDraftSelected([])}
           >
             <span>{placeholder}</span>
-            {selected.length === 0 && <span className="text-[#7b2d3e]"><Check /></span>}
+            {activeSelected.length === 0 && <span className="text-[#7b2d3e]"><Check /></span>}
           </button>
         </li>
       )}
       {options.map((opt) => {
-        const activo = selected.includes(opt.value);
+        const activo = activeSelected.includes(opt.value);
         return (
           <li key={opt.value} role="presentation">
             <button
@@ -118,8 +121,16 @@ function ListaFiltro({
               role="option"
               aria-selected={activo}
               onClick={() => {
-                onPick(opt.value);
-                if (!multiple) setOpen(false);
+                if (multiple) {
+                  setDraftSelected((current) =>
+                    current.includes(opt.value)
+                      ? current.filter((value) => value !== opt.value)
+                      : [...current, opt.value]
+                  );
+                } else {
+                  onPick?.(opt.value);
+                  setOpen(false);
+                }
               }}
               className={`dropdown-ios__option flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-3 text-left text-sm font-medium transition-colors sm:py-2.5 ${
                 activo ? "bg-[#7b2d3e]/10 text-[#7b2d3e]" : "text-foreground hover:bg-[var(--fill-tertiary)]"
@@ -134,6 +145,36 @@ function ListaFiltro({
     </ul>
   );
 
+  const contenidoMenu = (
+    <div className="flex min-h-0 flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto">{lista}</div>
+      {multiple && (
+        <div className="flex shrink-0 gap-2 border-t border-border/60 bg-card p-2.5">
+          <button
+            type="button"
+            className="min-h-10 flex-1 rounded-xl border border-border px-3 text-sm font-semibold text-foreground"
+            onClick={() => {
+              setDraftSelected(selected);
+              setOpen(false);
+            }}
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className="min-h-10 flex-1 rounded-xl bg-[#7b2d3e] px-3 text-sm font-semibold text-white"
+            onClick={() => {
+              setOpen(false);
+              onApply?.(draftSelected);
+            }}
+          >
+            Aplicar
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
   const menu =
     open &&
     typeof document !== "undefined" &&
@@ -144,13 +185,13 @@ function ListaFiltro({
           <div className="fixed inset-0 z-[9999] flex items-end justify-center p-3 sm:items-center" onClick={() => setOpen(false)}>
             <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={label}>
               <p className="border-b border-border/60 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-foreground/50">{label}</p>
-              <div className="max-h-[min(60dvh,420px)] overflow-y-auto">{lista}</div>
+              <div className="max-h-[min(70dvh,520px)]">{contenidoMenu}</div>
             </div>
           </div>
         ) : (
           menuRect && (
             <div className="dropdown-ios__panel fixed z-[9999] overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xl" style={{ top: menuRect.top, left: menuRect.left, width: menuRect.width }}>
-              <div className="max-h-[min(320px,calc(100dvh-120px))] overflow-y-auto">{lista}</div>
+              <div className="max-h-[min(420px,calc(100dvh-120px))]">{contenidoMenu}</div>
             </div>
           )
         )}
@@ -170,7 +211,13 @@ function ListaFiltro({
         aria-expanded={open}
         aria-controls={listId}
         aria-labelledby={`${listId}-label`}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (!open) {
+            setDraftSelected(selected);
+            updateLayout();
+          }
+          setOpen((current) => !current);
+        }}
         className="dropdown-ios__trigger flex w-full min-h-10 items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2 text-left text-sm font-medium text-foreground shadow-sm hover:border-[#7b2d3e]/30 disabled:opacity-55"
       >
         <span className="min-w-0 flex-1 truncate">{resumen}</span>
@@ -185,6 +232,8 @@ export default function FiltroSubsistema() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const [, startTransition] = useTransition();
+  if (pathname !== "/" && pathname !== "/escuelas" && pathname !== "/por-nivel") return null;
   const sub = parseSubsistema(searchParams.get("sub"));
   const zonasDisponibles = zonasDeSubsistema(sub);
   const zonasSel = parseZonasParam(searchParams.getAll("zona")).filter((z) => zonasDisponibles.includes(z));
@@ -198,7 +247,9 @@ export default function FiltroSubsistema() {
     q.delete("cct");
     for (const c of next.ccts) q.append("cct", c);
     const qs = q.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname);
+    startTransition(() => {
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    });
   };
 
   const escuelasDeZonas = (subId: SubsistemaId | null, zs: number[]) => {
@@ -230,13 +281,8 @@ export default function FiltroSubsistema() {
         multiple
         options={zonasDisponibles.map((z) => ({ value: String(z), label: etiquetaZona(z) }))}
         selected={zonasSel.map(String)}
-        onPick={(value) => {
-          if (!value) {
-            ir({ sub: sub ?? "", zonas: [], ccts: [] });
-            return;
-          }
-          const n = Number(value);
-          const next = zonasSel.includes(n) ? zonasSel.filter((z) => z !== n) : [...zonasSel, n];
+        onApply={(values) => {
+          const next = values.map(Number).filter((value) => zonasDisponibles.includes(value));
           const permitidas = new Set(escuelasDeZonas(sub, next));
           ir({ sub: sub ?? "", zonas: next, ccts: cctsValidos.filter((c) => permitidas.has(c)) });
         }}
@@ -248,13 +294,13 @@ export default function FiltroSubsistema() {
         multiple
         options={escuelas.map((id) => ({ value: id, label: id }))}
         selected={cctsValidos}
-        onPick={(value) => {
-          if (!value) {
-            ir({ sub: sub ?? "", zonas: zonasSel, ccts: [] });
-            return;
-          }
-          const next = cctsValidos.includes(value) ? cctsValidos.filter((c) => c !== value) : [...cctsValidos, value];
-          ir({ sub: sub ?? "", zonas: zonasSel, ccts: next });
+        onApply={(values) => {
+          const permitidas = new Set(escuelas);
+          ir({
+            sub: sub ?? "",
+            zonas: zonasSel,
+            ccts: values.filter((value) => permitidas.has(value)),
+          });
         }}
       />
     </div>
