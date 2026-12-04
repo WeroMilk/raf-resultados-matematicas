@@ -10,7 +10,6 @@ import { getEscuelasForEval } from "@/lib/resultados-utils";
 import { agregarGlobal, porcentajesReactivosGlobales } from "@/lib/comparativa";
 import { appendNavParams, withReturnTo } from "@/lib/evaluacion-url";
 import PageHeader from "@/app/components/PageHeader";
-import ScrollOnlyWhenNeeded from "@/app/components/ScrollOnlyWhenNeeded";
 import ChartPastelNiveles from "@/app/components/ChartPastelNiveles";
 import ChartBarrasReactivos from "@/app/components/ChartBarrasReactivos";
 import FiltroSubsistema from "@/app/components/FiltroSubsistema";
@@ -129,7 +128,7 @@ export default function DashboardHomeClient({ data, cobertura, isSuper, zonaForc
         </div>
       </PageHeader>
 
-      <ScrollOnlyWhenNeeded className="flex min-h-0 flex-1 flex-col overflow-x-hidden pb-3">
+      <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain pb-3 [-webkit-overflow-scrolling:touch]">
         {escuelas.length === 0 && evalMode !== "resultados" ? (
           <EmptyState
             title={
@@ -229,7 +228,7 @@ export default function DashboardHomeClient({ data, cobertura, isSuper, zonaForc
             </p>
           </>
         )}
-      </ScrollOnlyWhenNeeded>
+      </div>
     </div>
   );
 }
