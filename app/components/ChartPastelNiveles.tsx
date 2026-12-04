@@ -8,6 +8,7 @@ import { getNivelRAFInfo } from "@/lib/niveles-raf";
 import ModalNivel, { type DetalleNivelModal } from "./ModalNivel";
 import { useChartPlotSize } from "./useChartPlotSize";
 import { usePrefersTouch } from "./usePrefersTouch";
+import { roundPercentagesTo100 } from "@/lib/percentages";
 
 const DATA_COLORS = [COLORS.requiereApoyo, COLORS.enDesarrollo, COLORS.esperado];
 const NIVELES: NivelConExamen[] = ["REQUIERE APOYO", "EN DESARROLLO", "ESPERADO"];
@@ -26,23 +27,21 @@ type SliceData = {
   value: number;
   nivel: NivelConExamen;
   color: string;
+  percentage: number;
 };
 
 function PastelLegend({
   data,
-  total,
   onSelect,
   compact = false,
 }: {
   data: SliceData[];
-  total: number;
   onSelect: (nivel: NivelConExamen, value: number) => void;
   compact?: boolean;
 }) {
   return (
     <div className={`chart-pastel-legend flex shrink-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 px-2 py-1.5 ${compact ? "text-[9px]" : "text-[10px]"}`}>
       {data.map((entry) => {
-        const pct = total ? Math.round((entry.value / total) * 100) : 0;
         return (
           <button
             key={entry.nivel}
@@ -53,7 +52,7 @@ function PastelLegend({
           >
             <span className="size-2 shrink-0 rounded-sm" style={{ backgroundColor: entry.color }} aria-hidden />
             <span className="truncate">
-              {entry.name} {pct}%
+              {entry.name} {entry.percentage}%
             </span>
           </button>
         );
@@ -68,17 +67,19 @@ export default function ChartPastelNiveles({ requiereApoyo, enDesarrollo, espera
   const [detalleNivel, setDetalleNivel] = useState<DetalleNivelModal | null>(null);
 
   const values = [requiereApoyo, enDesarrollo, esperado];
+  const percentages = roundPercentagesTo100(values);
   const data: SliceData[] = NIVELES.map((nivel, i) => ({
     name: NAMES[i],
     value: values[i],
     nivel,
     color: DATA_COLORS[i],
+    percentage: percentages[i],
   })).filter((d) => d.value > 0);
 
   const total = requiereApoyo + enDesarrollo + esperado;
 
   const abrirDetalle = (nivel: NivelConExamen, cantidad: number) => {
-    const porcentaje = total ? Math.round((cantidad / total) * 100) : 0;
+    const porcentaje = percentages[NIVELES.indexOf(nivel)] ?? 0;
     setDetalleNivel({
       info: getNivelRAFInfo(nivel),
       cantidad,
@@ -136,16 +137,17 @@ export default function ChartPastelNiveles({ requiereApoyo, enDesarrollo, espera
                 </Pie>
                 {!isTouch && (
                 <Tooltip
-                  formatter={(v: number | undefined, name?: string) =>
-                    total ? [`${Math.round(((v ?? 0) / total) * 100)}%`, name ?? ""] : [v ?? 0, name ?? ""]
-                  }
+                  formatter={(_v: number | undefined, name?: string) => {
+                    const slice = data.find((entry) => entry.name === name);
+                    return [`${slice?.percentage ?? 0}%`, name ?? ""];
+                  }}
                 />
                 )}
               </PieChart>
             </ResponsiveContainer>
           )}
         </div>
-        <PastelLegend data={data} total={total} onSelect={abrirDetalle} compact={!fillHeight} />
+        <PastelLegend data={data} onSelect={abrirDetalle} compact={!fillHeight} />
       </div>
       <ModalNivel detalle={detalleNivel} onClose={() => setDetalleNivel(null)} />
     </div>

@@ -6,6 +6,7 @@ import { EVALUACIONES_META } from "@/lib/evaluaciones";
 import { useChartPlotSize } from "./useChartPlotSize";
 import { usePrefersTouch } from "./usePrefersTouch";
 import ChartTouchTip from "./ChartTouchTip";
+import { roundPercentagesTo100 } from "@/lib/percentages";
 
 function LeyendaComparativa({ compact = false }: { compact?: boolean }) {
   return (
@@ -35,10 +36,6 @@ type ComparativaRow = {
   "2025": number;
   "2026": number;
 };
-
-function pctDelTotal(valor: number, total: number): number {
-  return total > 0 ? Math.round((valor / total) * 1000) / 10 : 0;
-}
 
 function TooltipPorcentaje({
   active,
@@ -84,12 +81,18 @@ export default function ChartComparativaNiveles({
   const { ref, ready, width, height } = useChartPlotSize();
   const isTouch = usePrefersTouch();
   const [tip, setTip] = useState<ComparativaRow | null>(null);
-  const total2025 = requiereApoyo2025 + enDesarrollo2025 + esperado2025;
-  const total2026 = requiereApoyo2026 + enDesarrollo2026 + esperado2026;
+  const porcentajes2025 = roundPercentagesTo100(
+    [requiereApoyo2025, enDesarrollo2025, esperado2025],
+    1
+  );
+  const porcentajes2026 = roundPercentagesTo100(
+    [requiereApoyo2026, enDesarrollo2026, esperado2026],
+    1
+  );
   const data = [
-    { label: "Apoyo", "2025": pctDelTotal(requiereApoyo2025, total2025), "2026": pctDelTotal(requiereApoyo2026, total2026) },
-    { label: "Desarrollo", "2025": pctDelTotal(enDesarrollo2025, total2025), "2026": pctDelTotal(enDesarrollo2026, total2026) },
-    { label: "Esperado", "2025": pctDelTotal(esperado2025, total2025), "2026": pctDelTotal(esperado2026, total2026) },
+    { label: "Apoyo", "2025": porcentajes2025[0], "2026": porcentajes2026[0] },
+    { label: "Desarrollo", "2025": porcentajes2025[1], "2026": porcentajes2026[1] },
+    { label: "Esperado", "2025": porcentajes2025[2], "2026": porcentajes2026[2] },
   ];
 
   const handleBarClick = (row: unknown) => {

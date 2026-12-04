@@ -21,6 +21,7 @@ import { nivelComparativaHref } from "@/app/components/KPIComparativa";
 import DashboardResultadosMat from "@/app/components/DashboardResultadosMat";
 import { COLORS } from "@/types/raf";
 import { RAF_CONFIG } from "@/lib/raf-config";
+import { roundPercentagesTo100 } from "@/lib/percentages";
 
 const NUM_REACTIVOS = 20;
 
@@ -103,9 +104,7 @@ export default function DashboardHomeClient({ data, cobertura, isSuper, zonaForc
   const totalReq = escuelas.reduce((s, e) => s + e.requiereApoyo, 0);
   const totalDes = escuelas.reduce((s, e) => s + e.enDesarrollo, 0);
   const totalEsp = escuelas.reduce((s, e) => s + e.esperado, 0);
-  const pctReq = totalAlumnos ? Math.round((totalReq / totalAlumnos) * 100) : 0;
-  const pctDes = totalAlumnos ? Math.round((totalDes / totalAlumnos) * 100) : 0;
-  const pctEsp = totalAlumnos ? Math.round((totalEsp / totalAlumnos) * 100) : 0;
+  const [pctReq, pctDes, pctEsp] = roundPercentagesTo100([totalReq, totalDes, totalEsp]);
 
   const porcentajesGlobales = useMemo(() => porcentajesReactivosGlobales(escuelas, NUM_REACTIVOS), [escuelas]);
 

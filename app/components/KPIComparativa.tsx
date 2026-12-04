@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ComparativaKPIs } from "@/types/raf";
 import { COLORS } from "@/types/raf";
 import { EVALUACIONES_META } from "@/lib/evaluaciones";
+import { roundPercentagesTo100 } from "@/lib/percentages";
 
 export type KPIComparativaNivelKey = "requiereApoyo" | "enDesarrollo" | "esperado";
 
@@ -10,10 +11,6 @@ const NIVEL_QUERY: Record<KPIComparativaNivelKey, string> = {
   enDesarrollo: "EN_DESARROLLO",
   esperado: "ESPERADO",
 };
-
-function pctDelTotal(valor: number, total: number): number {
-  return total > 0 ? Math.round((valor / total) * 1000) / 10 : 0;
-}
 
 function formatPct(n: number): string {
   return Number.isInteger(n) ? `${n}%` : `${n.toFixed(1)}%`;
@@ -50,6 +47,14 @@ export default function KPIComparativa({ comparativa, compact = false, getNivelH
     { key: "enDesarrollo", label: "Desarrollo", color: COLORS.enDesarrollo },
     { key: "esperado", label: "Esperado", color: COLORS.esperado },
   ] as const;
+  const porcentajes2025 = roundPercentagesTo100(
+    items.map(({ key }) => despegue2025[key]),
+    1
+  );
+  const porcentajes2026 = roundPercentagesTo100(
+    items.map(({ key }) => aterrizaje2026[key]),
+    1
+  );
 
   const cardPad = compact ? "p-3 sm:p-2" : "p-3.5 sm:p-3 lg:p-4";
   const titleClass = compact ? "text-sm sm:text-xs" : "text-sm sm:text-base lg:text-lg";
@@ -58,9 +63,9 @@ export default function KPIComparativa({ comparativa, compact = false, getNivelH
 
   return (
     <div className={`grid grid-cols-3 gap-2.5 sm:gap-2 ${compact ? "" : "lg:gap-4"}`}>
-      {items.map(({ key, label, color }) => {
-        const pct2025 = pctDelTotal(despegue2025[key], despegue2025.total);
-        const pct2026 = pctDelTotal(aterrizaje2026[key], aterrizaje2026.total);
+      {items.map(({ key, label, color }, index) => {
+        const pct2025 = porcentajes2025[index] ?? 0;
+        const pct2026 = porcentajes2026[index] ?? 0;
         const deltaPct = Math.round((pct2026 - pct2025) * 10) / 10;
         const href = getNivelHref?.(key);
         const cardContent = (
@@ -125,21 +130,29 @@ export default function KPIComparativa({ comparativa, compact = false, getNivelH
 export function KPIComparativaResumen({ comparativa }: Props) {
   const d = comparativa.despegue2025;
   const a = comparativa.aterrizaje2026;
+  const porcentajesD = roundPercentagesTo100(
+    [d.requiereApoyo, d.enDesarrollo, d.esperado],
+    1
+  );
+  const porcentajesA = roundPercentagesTo100(
+    [a.requiereApoyo, a.enDesarrollo, a.esperado],
+    1
+  );
   return (
     <p className="rounded-xl border border-border bg-[var(--guinda-muted)] px-3 py-2 text-xs text-foreground/80">
       <span style={{ color: EVALUACIONES_META["despegue-2025"].color }} className="font-semibold">
         Despegue 2026:
       </span>{" "}
-      {formatPct(pctDelTotal(d.requiereApoyo, d.total))} apoyo ·{" "}
-      {formatPct(pctDelTotal(d.enDesarrollo, d.total))} desarrollo ·{" "}
-      {formatPct(pctDelTotal(d.esperado, d.total))} esperado
+      {formatPct(porcentajesD[0])} apoyo ·{" "}
+      {formatPct(porcentajesD[1])} desarrollo ·{" "}
+      {formatPct(porcentajesD[2])} esperado
       {" · "}
       <span style={{ color: EVALUACIONES_META["aterrizaje-2026"].color }} className="font-semibold">
         Aterrizaje 2027:
       </span>{" "}
-      {formatPct(pctDelTotal(a.requiereApoyo, a.total))} apoyo ·{" "}
-      {formatPct(pctDelTotal(a.enDesarrollo, a.total))} desarrollo ·{" "}
-      {formatPct(pctDelTotal(a.esperado, a.total))} esperado
+      {formatPct(porcentajesA[0])} apoyo ·{" "}
+      {formatPct(porcentajesA[1])} desarrollo ·{" "}
+      {formatPct(porcentajesA[2])} esperado
     </p>
   );
 }

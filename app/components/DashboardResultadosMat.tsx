@@ -2,10 +2,7 @@ import type { ComparativaKPIs } from "@/types/raf";
 import { COLORS } from "@/types/raf";
 import ComparativaNivelFilaMat from "@/app/components/ComparativaNivelFilaMat";
 import type { KPIComparativaNivelKey } from "@/app/components/KPIComparativa";
-
-function pctDelTotal(valor: number, total: number): number {
-  return total > 0 ? Math.round((valor / total) * 1000) / 10 : 0;
-}
+import { roundPercentagesTo100 } from "@/lib/percentages";
 
 interface Props {
   comparativa: ComparativaKPIs;
@@ -38,10 +35,18 @@ const NIVELES = [
 
 export default function DashboardResultadosMat({ comparativa, getNivelHref }: Props) {
   const { despegue2025, aterrizaje2026 } = comparativa;
+  const porcentajes2025 = roundPercentagesTo100(
+    NIVELES.map(({ key }) => despegue2025[key]),
+    1
+  );
+  const porcentajes2026 = roundPercentagesTo100(
+    NIVELES.map(({ key }) => aterrizaje2026[key]),
+    1
+  );
 
-  const filas = NIVELES.map(({ key, nivel, label, desc, color }) => {
-    const pct2025 = pctDelTotal(despegue2025[key], despegue2025.total);
-    const pct2026 = pctDelTotal(aterrizaje2026[key], aterrizaje2026.total);
+  const filas = NIVELES.map(({ key, nivel, label, desc, color }, index) => {
+    const pct2025 = porcentajes2025[index] ?? 0;
+    const pct2026 = porcentajes2026[index] ?? 0;
     return {
       nivel,
       label,
