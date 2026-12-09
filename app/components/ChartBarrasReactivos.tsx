@@ -102,7 +102,7 @@ export default function ChartBarrasReactivos({
     >
       {title && <h3 className="chart-title">{title}</h3>}
       <p className="chart-hint">Toca un reactivo para ver su información</p>
-      <div ref={ref} className={`chart-card__plot overflow-hidden ${chartContainerClass} cursor-pointer`} tabIndex={-1}>
+      <div ref={ref} className={`chart-card__plot relative overflow-hidden ${chartContainerClass} cursor-pointer`} tabIndex={-1}>
         {!ready ? (
           <div className="h-full w-full animate-pulse rounded-lg bg-[var(--fill-tertiary)]" aria-hidden />
         ) : (
@@ -134,6 +134,22 @@ export default function ChartBarrasReactivos({
             </Bar>
           </BarChart>
         </ResponsiveContainer>
+        )}
+        {ready && (
+          <div
+            className="absolute z-10 flex"
+            style={{ left: 28, right: 4, top: 0, bottom: 0 }}
+          >
+            {data.map((d) => (
+              <button
+                key={d.numero}
+                type="button"
+                className="h-full min-w-0 flex-1 cursor-pointer border-0 bg-transparent p-0"
+                aria-label={`Reactivo ${d.numero}, ${d.porcentaje}%`}
+                onClick={() => setReactivoSeleccionado(d.numero)}
+              />
+            ))}
+          </div>
         )}
       </div>
       <ModalReactivo reactivo={info} onClose={() => setReactivoSeleccionado(null)} />
