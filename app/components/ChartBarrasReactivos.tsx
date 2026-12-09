@@ -89,7 +89,11 @@ export default function ChartBarrasReactivos({
     );
   };
 
-  const info = reactivoSeleccionado ? getReactivoInfo(reactivoSeleccionado, evalId) ?? null : null;
+  const info = reactivoSeleccionado
+    ? getReactivoInfo(reactivoSeleccionado, evalId) ??
+      getReactivoInfo(reactivoSeleccionado, EVALUACION_DESPEGUE_2025) ??
+      null
+    : null;
 
   return (
     <div
@@ -106,6 +110,7 @@ export default function ChartBarrasReactivos({
         {!ready ? (
           <div className="h-full w-full animate-pulse rounded-lg bg-[var(--fill-tertiary)]" aria-hidden />
         ) : (
+        <div className="pointer-events-none h-full w-full">
         <ResponsiveContainer width={Math.max(width, 1)} height={Math.max(height, 1)} minWidth={1} minHeight={1}>
           <BarChart data={data} margin={{ top: 14, right: 4, left: 0, bottom: 0 }}>
             <XAxis dataKey="reactivo" interval={0} tick={{ fontSize: 8 }} />
@@ -134,10 +139,11 @@ export default function ChartBarrasReactivos({
             </Bar>
           </BarChart>
         </ResponsiveContainer>
+        </div>
         )}
         {ready && (
           <div
-            className="absolute z-10 flex"
+            className="absolute z-30 flex"
             style={{ left: 28, right: 4, top: 0, bottom: 0 }}
           >
             {data.map((d) => (

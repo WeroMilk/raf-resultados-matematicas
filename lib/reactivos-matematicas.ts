@@ -455,6 +455,7 @@ export const REACTIVOS_ATERRIZAJE_2026: ReactivoInfo[] = [
     evalua: "División de fracciones",
     argumentacion: "Para responder acertadamente, el alumno efectúa la división de números fraccionarios.",
   },
+  ...REACTIVOS_DESPEGUE_2025.filter((r) => r.numero > 12),
 ];
 
 /** @deprecated Usar REACTIVOS_DESPEGUE_2025 o getReactivosPorEvaluacion */
